@@ -1,0 +1,56 @@
+#!/bin/sh
+# File managed by Ansible
+
+# if selinux enabled:
+#  install nrpe-selinux
+
+_USER={{ minikube_user }}
+LOGDIR=/var/log/check_minikube
+VERBOSE=true
+
+OS=$(uname)
+case ${OS} in
+	FreeBSD)
+		;;
+	*)
+		;;
+esac
+
+# Code that should not be altered
+if [ ${LOGNAME} != {{ nrpe_user }} ]
+then
+        EXITCODE=3
+        STATUS='Unknown'
+	STATUSMESSAGE="$0 should run as {{ nrpe_user }}"
+else
+	/bin/sudo -u ${_USER} /usr/local/bin/minikube status > ${LOGDIR}/minikube-status.out
+	diff ${LOGDIR}/minikube-status.ok ${LOGDIR}/minikube-status.out > ${LOGDIR}/minikube-status.diff
+	EC=$?	# EC is exitcode of the command
+	OUTPUT="$(cat ${LOGDIR}/minikube-status.diff)"
+	case ${EC} in
+		# according to https://nagios-plugins.org/doc/guidelines.html
+	        0)
+			EXITCODE=0	# This is the exitcode of this plugin
+			STATUS='OK'
+			STATUSMESSAGE="yay, minikube runs fine"
+			OUTPUT="$(cat ${LOGDIR}/minikube-status.ok)"
+			;;
+		1)
+			EXITCODE=2	# differences where found
+			STATUS='NOK'
+			STATUSMESSAGE="some errors encountered"
+			;;
+		else)
+			EXITCODE=3
+			STATUS='Unknown'
+			STATUSMESSAGE="Plugin error : exit code of diff command is ${EC}"
+			;;
+	esac
+fi
+
+echo "${STATUS} - ${STATUSMESSAGE}"	# short bla
+if ${VERBOSE}
+then
+	echo "${OUTPUT}"		# verbose bla
+fi
+exit ${EXITCODE}			# the result that makes it green/yellow/red

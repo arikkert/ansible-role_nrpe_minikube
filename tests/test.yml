@@ -1,0 +1,9 @@
+---
+- name: Test
+  hosts: localhost
+  remote_user: root
+  roles:
+    # GitHub checkout
+    - ansible-role_nrpe_minikube
+    # Ansible Galaxy
+    #- arikkert.nrpe_minikube
